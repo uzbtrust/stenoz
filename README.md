@@ -40,6 +40,8 @@ konfiguratsiya `src/unet.py` (base=32, 4 bosqichli enkoder–dekoder).
 
 ## O'rnatish va ishga tushirish
 
+Python 3.12+ kerak (`scipy==1.18.0` talabi).
+
 ```bash
 git clone https://github.com/uzbtrust/stenoz.git
 cd stenoz
