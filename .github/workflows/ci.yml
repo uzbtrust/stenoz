@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Syntax check (py_compile)
+        run: python -m py_compile app.py src/*.py scripts/*.py
+
+      - name: Import check (src modules)
+        working-directory: src
+        run: |
+          python -c "
+          import dataio, pipeline, segment, synth, unet, dlseg, dlstenosis
+          print('barcha modul importlari OK')
+          "

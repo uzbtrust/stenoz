@@ -1,0 +1,14 @@
+{
+  "id": "uzbtrust/stenoz-detect-train",
+  "title": "Stenoz Detect Train",
+  "code_file": "train_stenosis_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["nikitamanaenkov/annotated-x-ray-angiography-dataset"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

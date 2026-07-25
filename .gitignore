@@ -1,0 +1,22 @@
+# Ma'lumotlar to'plami — katta (475MB) va ochiq manbadan olinadi, git'ga kiritilmaydi
+dataset/
+
+# O'qitilgan model vaznlari — Hugging Face Hub'da (README.md'dagi havolaga qarang)
+models/*.pt
+
+# Baholash/qayta o'qitish skriptlari chiqishi
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+.claude/
+
+# Katta lokal artefaktlar (ishlab chiqarish jarayonida yaratilgan, repo qismi emas)
+Stenoz_Client_Package.zip
+/Stenoz_Ilmiy_Maqola.pdf
