@@ -1,14 +1,15 @@
 {
   "id": "uzbtrust/stenoz-detect-train",
-  "title": "Stenoz Detect Train",
+  "title": "Stenoz — Coronary Stenosis Detection (U-Net, Tesla T4)",
   "code_file": "train_stenosis_kernel.py",
   "language": "python",
   "kernel_type": "script",
-  "is_private": true,
+  "is_private": false,
   "enable_gpu": true,
   "enable_tpu": false,
   "enable_internet": false,
   "dataset_sources": ["nikitamanaenkov/annotated-x-ray-angiography-dataset"],
   "competition_sources": [],
-  "kernel_sources": []
+  "kernel_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
 }
