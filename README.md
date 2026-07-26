@@ -1,138 +1,135 @@
-# Stenoz — koronar arteriya stenozini rentgen angiografiyada aniqlash
+# Stenoz — coronary artery stenosis detection in X-ray angiography
 
 [![CI](https://github.com/uzbtrust/stenoz/actions/workflows/ci.yml/badge.svg)](https://github.com/uzbtrust/stenoz/actions/workflows/ci.yml)
 
-Koronar angiografiya rasmida qon tomir **torayishi (stenoz) bor yoki yo'q**ligini
-aniqlaydi va **qayerda** ekanini ko'rsatadi. Ikki bosqichli tizim:
+Detects whether a coronary angiography image shows a vessel **stenosis
+(narrowing)** and **where** it is. Two-stage system:
 
-1. **AI detektor (asosiy)** — U-Net, ARCADE `stenosis` to'plamida o'qitilgan;
-   stenozni to'g'ridan-to'g'ri topadi (heatmap + ishonch darajasi).
-   Held-out test: rasm darajasida sensitivity **95.7%**, F1 **0.645**.
-2. **Geometrik izohlash** — tomir U-Net segmentatsiyasi (test Dice 0.702) →
-   markaziy chiziq (skeleton) → diametr profili → torayish darajasi (%).
-   Izohlanadigan: har bir aniqlash uchun tekshirib bo'ladigan diametr grafigi.
+1. **AI detector (primary)** — a U-Net trained on the ARCADE `stenosis`
+   split; detects stenosis directly (heatmap + confidence).
+   Held-out test: image-level sensitivity **95.7%**, F1 **0.645**.
+2. **Geometric explanation** — vessel U-Net segmentation (test Dice 0.702) →
+   centerline (skeleton) → diameter profile → narrowing percentage.
+   Interpretable: an auditable diameter chart for every detection.
 
-Loyiha va uslubiyat batafsil tavsiflangan ilmiy maqolada: [report/Stenoz_Ilmiy_Maqola.pdf](report/Stenoz_Ilmiy_Maqola.pdf) ([.docx](report/Stenoz_Ilmiy_Maqola.docx)).
+Methodology and full results are written up in the paper: [report/Stenoz_Ilmiy_Maqola.pdf](report/Stenoz_Ilmiy_Maqola.pdf) ([.docx](report/Stenoz_Ilmiy_Maqola.docx)).
 
-![To'g'ridan-to'g'ri stenoz detektori natijasi](report/figures/fig5_direct_detector.png)
+![Direct stenosis detector output](report/figures/fig5_direct_detector.png)
 
-## Nega ikki bosqich
+## Why two stages
 
-ARCADE'ning `stenosis` qismida rasmlarning deyarli 100%'ida kamida bitta
-belgilangan lezyon bor — amalda negativ (sog'lom) sinf yo'q. Shu sabab oddiy
-rasm-darajasidagi ikkilik klassifikator o'rganish uchun kontrastga ega emas.
-Loyiha buning o'rniga lokalizatsiya masalasi sifatida qurilgan: avval
-izohlanadigan geometrik baholovchi (sun'iy-kiritish protokoli bilan
-tekshirilgan), so'ngra bevosita stenoz belgilariga o'qitilgan U-Net detektor —
-bu ikkinchisi asosiy natijani beradi, birinchisi esa uning chiqishini
-izohlaydigan qatlam sifatida ishlaydi. To'liq mulohaza va tajribalar
-ilmiy maqolada.
+Nearly 100% of images in ARCADE's `stenosis` split have at least one
+annotated lesion — there is effectively no negative (healthy) class at the
+image level. A plain image-level binary classifier has no contrast to learn
+from. The project is instead framed as localization: first an interpretable
+geometric estimator (validated with a synthetic-injection protocol), then a
+U-Net trained directly on stenosis annotations — the latter provides the
+main result, the former explains its output. Full discussion and
+experiments are in the paper.
 
-## Natijalar
+## Results
 
-| Model | Fayl | Test natijasi |
+| Model | File | Test result |
 |---|---|---|
-| Stenoz-detektor (asosiy) | `models/unet_stenosis.pt` | F1 0.645 · recall 95.7% · rasm-darajasidagi sensitivity 95.7% |
-| Tomir segmentatsiyasi (izoh uchun) | `models/unet_vessel.pt` | Dice 0.702 |
+| Stenosis detector (primary) | `models/unet_stenosis.pt` | F1 0.645 · recall 95.7% · image-level sensitivity 95.7% |
+| Vessel segmentation (for explanation) | `models/unet_vessel.pt` | Dice 0.702 |
 
-Ikkalasi ham Kaggle GPU'da (NVIDIA Tesla T4) noldan o'qitilgan — bazaviy
-konfiguratsiya `src/unet.py` (base=32, 4 bosqichli enkoder–dekoder).
+Both trained from scratch on a Kaggle GPU (NVIDIA Tesla T4) — base
+architecture in `src/unet.py` (base=32, 4-stage encoder–decoder).
 
-## O'rnatish va ishga tushirish
+## Install and run
 
-Python 3.12+ kerak (`scipy==1.18.0` talabi).
+Requires Python 3.12+ (`scipy==1.18.0` needs it).
 
 ```bash
 git clone https://github.com/uzbtrust/stenoz.git
 cd stenoz
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/download_models.py   # o'qitilgan vaznlarni Hugging Face'dan oladi
+python scripts/download_models.py   # fetches trained weights from Hugging Face
 streamlit run app.py                # http://localhost:8501
 ```
 
-Model vaznlarisiz ham ilova ishlaydi — bu holda sidebar avtomatik
-"Klassik (Frangi)" segmentatsiya usuliga o'tadi.
+The app also works without the model weights — the sidebar then falls back
+to the classical (Frangi) segmentation method automatically.
 
 ### GUI
 
-- **Rentgen — namunalar** — `samples/` papkasidan tasodifiy rasm tanlanadi
-  (`🎲 Tasodifiy namuna`); AI detektor stenozni topadi, yashil quti — kardiolog
-  belgilagan haqiqiy lezyon (ground truth).
-- **MRT — rasm yuklash** — o'z rasmingizni yuklaysiz; geometrik usul
-  ishlatiladi (AI modellari faqat rentgenda o'qitilgan, quyidagi
-  Cheklovlar bo'limiga qarang).
-- Har ikkala rejimda "Geometrik izoh" paneli tomir skeleti va diametr
-  profilini ko'rsatadi.
+- **X-ray — samples** — picks a random image from `samples/`
+  (`🎲 Random sample`); the AI detector finds the stenosis, the green box is
+  the cardiologist-annotated ground truth.
+- **MRI — upload image** — upload your own image; the geometric method is
+  used (the AI models were trained on X-ray only — see Limitations below).
+- Both modes show a "Geometric explanation" panel with the vessel skeleton
+  and diameter profile.
 
-## Ma'lumotlar to'plami
+## Dataset
 
 [ARCADE](https://www.kaggle.com/datasets/nikitamanaenkov/annotated-x-ray-angiography-dataset)
-(MICCAI 2023) — 1500 ta rentgen koronar angiogramma, COCO formatidagi
-poligon annotatsiyalar bilan (`syntax`: tomir segmentatsiyasi, `stenosis`:
-lezyon lokalizatsiyasi). Hajmi katta (~475MB) bo'lgani uchun bu repoga
-kiritilmagan — yuqoridagi havoladan yuklab, `dataset/data/{syntax,stenosis}/...`
-tuzilishida joylashtiring (qayta o'qitish yoki baholash skriptlarini
-ishlatish uchungina kerak; `app.py`'ni ishga tushirish uchun shart emas,
-chunki `samples/`da namunaviy rasmlar allaqachon bor).
+(MICCAI 2023) — 1,500 X-ray coronary angiograms with COCO-format polygon
+annotations (`syntax`: vessel segmentation, `stenosis`: lesion
+localization). Not included in this repo due to size (~475MB) — download
+it from the link above and place it as `dataset/data/{syntax,stenosis}/...`
+(only needed for retraining or evaluation scripts; not required to run
+`app.py`, since `samples/` already ships example images).
 
-## Qayta o'qitish
-
-```bash
-kaggle kernels push -p kaggle_train      --accelerator NvidiaTeslaT4   # tomir U-Net
-kaggle kernels push -p kaggle_stenosis   --accelerator NvidiaTeslaT4   # stenoz-detektor
-```
-
-Ikkala kernel ham `kaggle_train/train_kernel.py` /
-`kaggle_stenosis/train_stenosis_kernel.py`da, 60 epoxa, AdamW + kosinus LR
-jadvali, aralash aniqlik (fp16).
-
-## Baholash
+## Retraining
 
 ```bash
-python src/eval_stenosis_dl.py --split val --n 100        # AI detektor
-python src/eval_synthetic.py   --split val --n 200        # geometrik, nazoratli (sun'iy-kiritish)
-python src/eval_real.py        --split val --n 100 [--dl] # geometrik, real rasmlarda
+kaggle kernels push -p kaggle_train      --accelerator NvidiaTeslaT4   # vessel U-Net
+kaggle kernels push -p kaggle_stenosis   --accelerator NvidiaTeslaT4   # stenosis detector
 ```
 
-Batafsil metodologiya va to'liq natijalar jadvali: [report/HISOBOT.md](report/HISOBOT.md).
+Both kernels live in `kaggle_train/train_kernel.py` and
+`kaggle_stenosis/train_stenosis_kernel.py` — 60 epochs, AdamW + cosine LR
+schedule, mixed precision (fp16).
 
-## Loyiha tuzilmasi
+## Evaluation
+
+```bash
+python src/eval_stenosis_dl.py --split val --n 100        # AI detector
+python src/eval_synthetic.py   --split val --n 200        # geometric, controlled (synthetic injection)
+python src/eval_real.py        --split val --n 100 [--dl] # geometric, on real images
+```
+
+Full methodology and results tables: [report/HISOBOT.md](report/HISOBOT.md).
+
+## Project layout
 
 ```
 app.py                       Streamlit GUI
-src/dlstenosis.py            AI stenoz-detektor (inference)
-src/dlseg.py                 tomir U-Net segmentatsiya (inference)
-src/unet.py                  U-Net arxitektura (Kaggle kernellari bilan bir xil bo'lishi shart)
-src/pipeline.py               geometrik detektor (markaziy chiziq + diametr profili)
-src/segment.py                Frangi avto-segmentatsiya (vazn yo'q bo'lganda fallback)
-src/synth.py                  sun'iy stenoz generatori (nazoratli tekshiruv uchun)
-src/dataio.py                 ARCADE (COCO) yuklash
-src/eval_*.py                 baholash skriptlari
-src/train_unet.py             lokal o'qitish skripti
-scripts/download_models.py    vaznlarni Hugging Face'dan olish
-kaggle_train/                 tomir U-Net Kaggle kerneli
-kaggle_stenosis/              stenoz-detektor Kaggle kerneli
-models/                       metrikalar (vaznlar HF'da, yuqoriga qarang)
-samples/                      10 ta namunaviy rasm + ground-truth annotatsiya
-report/                       ilmiy maqola (PDF/DOCX), figuralar, generatsiya skriptlari
+src/dlstenosis.py            AI stenosis detector (inference)
+src/dlseg.py                 vessel U-Net segmentation (inference)
+src/unet.py                  U-Net architecture (must match the Kaggle kernels exactly)
+src/pipeline.py               geometric detector (centerline + diameter profile)
+src/segment.py                Frangi auto-segmentation (fallback when no weights are present)
+src/synth.py                  synthetic stenosis generator (for controlled validation)
+src/dataio.py                 ARCADE (COCO) loading
+src/eval_*.py                 evaluation scripts
+src/train_unet.py             local training script
+scripts/download_models.py    fetches weights from Hugging Face
+kaggle_train/                 vessel U-Net Kaggle kernel
+kaggle_stenosis/              stenosis detector Kaggle kernel
+models/                       metrics (weights on HF, see above)
+samples/                      10 example images + ground-truth annotations
+report/                       paper (PDF/DOCX), figures, generation scripts
 ```
 
-## Cheklovlar
+## Limitations
 
-- **Modallik**: barcha o'qitish/baholash ma'lumoti rentgen koronar
-  angiografiya (XCA). MRT/MRA rasmlari uchun tekshirilmagan — geometrik usul
-  to'g'ri tomir maskasi berilganda modallikdan mustaqil, lekin ikkala
-  o'qitilgan U-Net rentgen kontrast statistikasiga moslashtirilgan.
-- **Precision**: standart ishlash nuqtasida aniqlangan lezyonlarning
-  taxminan yarmi haqiqiy belgi bilan ustma-ust tushmaydi (recall'ga qasddan
-  ustuvorlik berilgan — pos_weight=10).
-- Bu loyiha tadqiqot/namoyish maqsadida qurilgan va **klinik diagnostika
-  uchun tekshirilmagan, sertifikatlanmagan yoki mo'ljallanmagan**.
+- **Modality**: all training/evaluation data is X-ray coronary angiography
+  (XCA). Not validated on MRI/MRA — the geometric method is modality-agnostic
+  given a correct vessel mask, but both trained U-Nets are fit to X-ray
+  contrast statistics.
+- **Precision**: at the default operating point, roughly half of detected
+  lesions don't overlap a ground-truth annotation (recall is deliberately
+  prioritized — pos_weight=10).
+- This project was built for research/demonstration purposes and is
+  **not validated, certified, or intended for clinical diagnosis**.
 
-To'liq tahlil: [ilmiy maqola](report/Stenoz_Ilmiy_Maqola.pdf), 6- va 7-bo'lim.
+Full analysis: [paper](report/Stenoz_Ilmiy_Maqola.pdf), sections 6 and 7.
 
-## Litsenziya
+## License
 
-Kod — [MIT](LICENSE). ARCADE ma'lumotlar to'plami o'z original litsenziyasi
-ostida (yuqoridagi havolaga qarang); ushbu litsenziya unga taalluqli emas.
+Code — [MIT](LICENSE). The ARCADE dataset is distributed under its own
+original license (see the link above); this license does not apply to it.

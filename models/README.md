@@ -1,26 +1,26 @@
-# Modellar
+# Models
 
-O'qitilgan vaznlar (`.pt`) hajmi katta bo'lgani uchun bu repoda emas,
-Hugging Face Hub'da saqlanadi:
+The trained weights (`.pt`) are too large for this repo, so they're hosted
+on Hugging Face Hub instead:
 
 **https://huggingface.co/uzbtrust/stenoz-coronary-stenosis-unet**
 
-Yuklab olish:
+Download:
 
 ```bash
 python scripts/download_models.py
 ```
 
-Bu ikkala faylni shu papkaga joylaydi:
+This places both files in this folder:
 
-| Fayl | Vazifa | Test natijasi |
+| File | Task | Test result |
 |---|---|---|
-| `unet_stenosis.pt` | Stenozni bevosita aniqlash | F1 0.645 · sensitivity 95.7% |
-| `unet_vessel.pt` | Tomir segmentatsiyasi | Dice 0.702 |
+| `unet_stenosis.pt` | Direct stenosis detection | F1 0.645 · sensitivity 95.7% |
+| `unet_vessel.pt` | Vessel segmentation | Dice 0.702 |
 
-Model arxitekturasi: `src/unet.py`. Metrikalar: `metrics.json`,
-`metrics_stenosis.json` (shu papkada, git bilan birga keladi).
+Model architecture: `src/unet.py`. Metrics: `metrics.json`,
+`metrics_stenosis.json` (in this folder, tracked in git).
 
-Vaznlarsiz ham ilova ishlaydi — sidebar'da "Klassik (Frangi)" usuliga
-avtomatik o'tadi (`src/dlseg.py`, `src/dlstenosis.py`dagi `available()`
-tekshiruvi orqali).
+The app also works without the weights — the sidebar automatically falls
+back to the classical (Frangi) method (via the `available()` check in
+`src/dlseg.py` and `src/dlstenosis.py`).
