@@ -1,6 +1,6 @@
 {
   "id": "uzbtrust/stenoz-u-net-train",
-  "title": "Stenoz — Coronary Vessel Segmentation (U-Net, Tesla T4)",
+  "title": "Stenoz U Net Train",
   "code_file": "train_kernel.py",
   "language": "python",
   "kernel_type": "script",

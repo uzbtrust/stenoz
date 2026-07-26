@@ -1,6 +1,6 @@
 {
   "id": "uzbtrust/stenoz-detect-train",
-  "title": "Stenoz — Coronary Stenosis Detection (U-Net, Tesla T4)",
+  "title": "Stenoz Detect Train",
   "code_file": "train_stenosis_kernel.py",
   "language": "python",
   "kernel_type": "script",
